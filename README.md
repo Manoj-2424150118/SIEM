@@ -98,12 +98,12 @@ Components:
 
 | Layer | Technology |
 |---|---|
-| Defense node | Python 3.10 · Flask 3.1.3 · Waitress 3.0.1 (WSGI) |
+| Defense node | Python 3.10 · Flask 3.1.3 · Waitress 3.0.2 (WSGI) |
 | SIEM backend | Elasticsearch 8.15.0 · Kibana 8.15.0 (Docker Compose) |
 | Threat intelligence | VirusTotal API v3 |
 | Enforcement | Windows Firewall (`netsh advfirewall`) · Linux `iptables` |
 | Alerts | Telegram Bot API · Slack incoming webhooks · Discord webhooks |
-| Simulation & load | Paramiko 5.1.0 (SSH) · pyngrok 7 (tunnels) · `requests` |
+| Simulation & load | Paramiko 5.1.0 (SSH) · pyngrok 9.1.5 (tunnels) · `requests` 2.34.2 |
 | Config | `python-dotenv` — all keys via `.env` |
 | Tests & CI | `pytest` — GitHub Actions on `windows-latest`, Python 3.10 |
 

@@ -57,7 +57,7 @@ DEDUPE_WINDOW_HOURS = dedupe_window_hours()
 def tines_webhook():
     # 3. Security: Authenticate the request
     provided_key = request.headers.get('x-api-key')
-    if not provided_key or provided_key != API_KEY:
+    if not provided_key or not secrets.compare_digest(provided_key.encode(), API_KEY.encode()):
         logger.warning(f"Unauthorized access attempt from {request.remote_addr}")
         return jsonify({"error": "Unauthorized"}), 401
         
@@ -203,7 +203,7 @@ def list_incidents():
     to "what have we blocked lately?" without grepping log files.
     Same API-key auth as the webhook."""
     provided_key = request.headers.get('x-api-key')
-    if not provided_key or provided_key != API_KEY:
+    if not provided_key or not secrets.compare_digest(provided_key.encode(), API_KEY.encode()):
         return jsonify({"error": "Unauthorized"}), 401
     try:
         limit = min(max(int(request.args.get('limit', 50)), 1), 500)

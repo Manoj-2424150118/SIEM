@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # Supply chain: pinned Python dependencies in requirements.txt
+  # (Flask, Waitress, Paramiko, ...) and the GitHub Actions workflow.
+  # Dependabot opens PRs for updates; CI (windows-latest) verifies them.
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

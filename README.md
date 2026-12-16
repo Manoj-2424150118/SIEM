@@ -18,10 +18,8 @@
 ```bash
 git clone https://github.com/Manoj-2424150118/SIEM.git
 cd SIEM
-cp .env.example .env            # then fill in your keys
-pip install -r requirements.txt
-docker compose up -d            # Elasticsearch :9200 · Kibana :5601
-python webhook_listener.py      # Active Defense Node on :5001
+cp .env.example .env            # then fill in your keys (set WEBHOOK_API_KEY)
+docker compose up -d            # Elasticsearch :9200 · Kibana :5601 · Active Defense Node :5001
 ```
 
 On Windows, `start_siem.bat` performs the whole sequence in one click. Full detail under [Setup & run](#setup--run).
@@ -99,7 +97,7 @@ Components:
 | Layer | Technology |
 |---|---|
 | Defense node | Python 3.10 · Flask 3.1.3 · Waitress 3.0.2 (WSGI) |
-| SIEM backend | Elasticsearch 8.15.0 · Kibana 8.15.0 (Docker Compose) |
+| SIEM backend | Elasticsearch 8.15.0 · Kibana 8.15.0 · Active Defense Node (Docker Compose) |
 | Threat intelligence | VirusTotal API v3 |
 | Enforcement | Windows Firewall (`netsh advfirewall`) · Linux `iptables` |
 | Alerts | Telegram Bot API · Slack incoming webhooks · Discord webhooks |
@@ -117,10 +115,17 @@ Components:
 git clone https://github.com/Manoj-2424150118/SIEM.git
 cd SIEM
 cp .env.example .env        # Windows: copy .env.example .env — then fill in your keys
-pip install -r requirements.txt
-docker compose up -d        # Elasticsearch on :9200, Kibana on :5601
-python webhook_listener.py  # Active Defense Node (Waitress) on :5001
+docker compose up -d        # Elasticsearch :9200, Kibana :5601, Active Defense Node :5001
 ```
+
+Set `WEBHOOK_API_KEY` in `.env` before the first `docker compose up` — a key
+auto-generated inside the container is not written back to the host `.env`.
+The node's incident ledger persists in the `siem-data` named volume
+(`/data/incidents.jsonl`), so history survives `docker compose down`; the
+service is granted `NET_ADMIN` so it can add iptables DROP rules.
+
+Prefer running the node on the host instead? `pip install -r requirements.txt`
+then `python webhook_listener.py` (Waitress on :5001) — same `.env`, same API.
 
 On Windows, `start_siem.bat` performs the whole sequence in one click.
 
@@ -175,7 +180,8 @@ CI (**SIEM Pipeline Tests**) runs the suite on every push/PR on `windows-latest`
 ├── stress_test.py         # Concurrent webhook load tester
 ├── start_tunnel.py        # pyngrok tunnel helper for cloud SOAR integration
 ├── start_siem.bat         # Windows 1-click launcher
-├── docker-compose.yml     # Elasticsearch + Kibana (8.15.0)
+├── docker-compose.yml     # Elasticsearch + Kibana (8.15.0) + siem-node
+├── Dockerfile             # Active Defense Node image (Python 3.12 slim)
 ├── requirements.txt       # Flask, Waitress, Paramiko, pyngrok, requests, python-dotenv
 ├── .env.example           # Every supported key, documented
 ├── tests/                 # pytest suite (webhook, ledger, attack simulator)

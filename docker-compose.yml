@@ -28,6 +28,27 @@ services:
     depends_on:
       - elasticsearch
 
+  siem-node:
+    build: .
+    container_name: siem-node
+    # Same .env as the host run; set WEBHOOK_API_KEY in it before
+    # starting (a key auto-generated inside the container would not
+    # be written back to the host .env).
+    env_file:
+      - .env
+    environment:
+      - SIEM_INCIDENTS_PATH=/data/incidents.jsonl
+    volumes:
+      - siem-data:/data
+    ports:
+      - "5001:5001"
+    # Lets the node add iptables DROP rules from inside the container.
+    cap_add:
+      - NET_ADMIN
+    restart: unless-stopped
+
 volumes:
   esdata:
+    driver: local
+  siem-data:
     driver: local

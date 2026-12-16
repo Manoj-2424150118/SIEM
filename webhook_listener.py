@@ -134,15 +134,18 @@ def tines_webhook():
                 f"remoteip={malicious_ip}"
             ]
         elif current_os == "Linux":
+            # sudo only when not already root: in the Docker service
+            # (and on a root host) there is no sudo to call.
+            prefix = [] if os.geteuid() == 0 else ["sudo"]
             # Prevent duplicate firewall rules on Linux (iptables)
-            check_cmd = ["sudo", "iptables", "-C", "INPUT", "-s", malicious_ip, "-j", "DROP"]
+            check_cmd = prefix + ["iptables", "-C", "INPUT", "-s", malicious_ip, "-j", "DROP"]
             check_result = subprocess.run(check_cmd, capture_output=True, text=True)
             if check_result.returncode == 0:
                 logger.info(f"Firewall rule for {malicious_ip} already exists. Skipping duplicate.")
                 LEDGER.record(malicious_ip, "skipped_duplicate", detail="firewall rule already exists")
                 return jsonify({"status": "skipped", "message": f"Rule for {malicious_ip} already exists"}), 200
                 
-            command = ["sudo", "iptables", "-A", "INPUT", "-s", malicious_ip, "-j", "DROP"]
+            command = prefix + ["iptables", "-A", "INPUT", "-s", malicious_ip, "-j", "DROP"]
         else:
             logger.error(f"Unsupported OS for automated blocking: {current_os}")
             LEDGER.record(malicious_ip, "error", detail=f"unsupported OS: {current_os}")

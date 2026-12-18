@@ -39,7 +39,16 @@ if not API_KEY:
 
 
 def is_valid_ip(ip):
-    """Validate that the provided string is a valid IP address."""
+    """Validate that the provided string is a valid IP address.
+
+    Only strings are accepted: ``ipaddress.ip_address`` also parses
+    ints (``2130706433`` -> 127.0.0.1) and bools, but a JSON number
+    is not an IP the firewall/ledger code can use — it used to pass
+    validation here and then fail with a 500 downstream instead of
+    the 400 a malformed payload deserves.
+    """
+    if not isinstance(ip, str):
+        return False
     try:
         ipaddress.ip_address(ip)
         return True

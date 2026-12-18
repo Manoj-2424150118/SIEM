@@ -9,7 +9,7 @@ import ctypes
 
 # Add parent directory to path so we can import the app
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from webhook_listener import app, API_KEY
+from webhook_listener import app, API_KEY, is_valid_ip
 
 class WebhookTest(unittest.TestCase):
     @classmethod
@@ -56,6 +56,25 @@ class WebhookTest(unittest.TestCase):
         response = requests.post('http://127.0.0.1:5001/webhook', json={'ip': 'not_an_ip'}, headers=headers)
         self.assertEqual(response.status_code, 400)
         self.assertIn("Invalid IP format", response.json().get('error', ''))
+
+    def test_non_string_ip_rejected(self):
+        """A JSON number/bool/null 'ip' is a 400, not a 500.
+
+        ipaddress.ip_address() parses ints and bools as addresses, so
+        without a type check they passed validation and crashed the
+        firewall/ledger code downstream.
+        """
+        self.assertTrue(is_valid_ip('1.1.1.1'))
+        self.assertTrue(is_valid_ip('::1'))
+        for bad in (2130706433, True, None, ['1.1.1.1'], {'ip': '1.1.1.1'}):
+            self.assertFalse(is_valid_ip(bad), repr(bad))
+        headers = {'x-api-key': API_KEY}
+        for bad in (2130706433, True, None):
+            response = requests.post('http://127.0.0.1:5001/webhook',
+                                     json={'ip': bad}, headers=headers)
+            self.assertEqual(response.status_code, 400, repr(bad))
+            self.assertIn("Invalid IP format",
+                          response.json().get('error', ''))
 
     def test_missing_ip_field(self):
         """Test that missing the IP field entirely is rejected."""

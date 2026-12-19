@@ -29,13 +29,35 @@ logger.addHandler(file_handler)
 logger.addHandler(console_handler)
 
 # 2. Security: Ensure API Key exists
-API_KEY = os.getenv("WEBHOOK_API_KEY")
-if not API_KEY:
+def ensure_api_key(env=None, env_path=".env"):
+    """Return the webhook API key, generating and persisting one if unset.
+
+    The generated value is written to ``env_path`` only — it must never be
+    logged. Log files get shared for debugging and are one careless
+    ``git add`` away from publication; a key in the log defeats the
+    authentication it is meant to provide.
+    """
+    env = os.environ if env is None else env
+    api_key = env.get("WEBHOOK_API_KEY")
+    if api_key:
+        return api_key
     logger.warning("No WEBHOOK_API_KEY found in environment! Generating a secure random key...")
-    API_KEY = secrets.token_urlsafe(32)
-    with open(".env", "a") as f:
-        f.write(f"WEBHOOK_API_KEY={API_KEY}\n")
-    logger.info(f"Generated new API Key and saved to .env file: {API_KEY}")
+    api_key = secrets.token_urlsafe(32)
+    # Append on its own line even if an existing .env lacks a trailing newline,
+    # otherwise the key is glued onto the previous entry and never loads.
+    prefix = ""
+    if os.path.exists(env_path) and os.path.getsize(env_path) > 0:
+        with open(env_path, "rb") as f:
+            f.seek(-1, os.SEEK_END)
+            if f.read(1) != b"\n":
+                prefix = "\n"
+    with open(env_path, "a") as f:
+        f.write(f"{prefix}WEBHOOK_API_KEY={api_key}\n")
+    logger.info("Generated new API key and saved it to %s (value not logged).", env_path)
+    return api_key
+
+
+API_KEY = ensure_api_key()
 
 
 def is_valid_ip(ip):

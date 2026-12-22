@@ -31,6 +31,7 @@ python -m pytest tests/ -q
 | `tests/test_webhook.py` | Webhook auth, IP validation, VirusTotal veto, block decisions, error paths |
 | `tests/test_incident_ledger.py` | Ledger append/read, dedupe-window logic, torn-line tolerance, env config |
 | `tests/test_attack.py` | Attack-simulator behaviour |
+| `tests/test_api_key_bootstrap.py` | API-key bootstrap — existing key untouched, generated key persisted to `.env` but never logged |
 
 CI (**SIEM Pipeline Tests**) runs the same suite on every push/PR on
 `windows-latest` with Python 3.10. Platform-dependent cases skip cleanly

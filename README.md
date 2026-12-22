@@ -166,6 +166,7 @@ python -m pytest tests/ -q
 | `tests/test_webhook.py` | Webhook auth, IP validation, VirusTotal veto, block decisions, and the error paths — failed/unsupported firewall outcomes are recorded in the ledger as `error` decisions |
 | `tests/test_incident_ledger.py` | Ledger append/read, dedupe-window logic, torn-line tolerance, env configuration |
 | `tests/test_attack.py` | Attack-simulator behaviour |
+| `tests/test_api_key_bootstrap.py` | Webhook API-key bootstrap — an existing key is returned untouched, a generated key is persisted to `.env` but never written to the log, and appending works when `.env` has no trailing newline |
 
 CI (**SIEM Pipeline Tests**) runs the suite on every push/PR on `windows-latest` — the node's primary firewall target — with Python 3.10. Platform-dependent cases skip cleanly where the OS or elevation isn't available.
 

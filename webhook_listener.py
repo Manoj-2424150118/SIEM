@@ -201,7 +201,8 @@ def tines_webhook():
         telegram_chat_id = os.getenv("TELEGRAM_CHAT_ID")
         
         vt_text = f" (VirusTotal Score: {malicious_score})" if 'malicious_score' in locals() else ""
-        alert_msg = f"🚨 *THREAT BLOCKED* 🚨\n*IP Address:* `{malicious_ip}`\n*Action:* Automatically added to Windows Firewall Blocklist.{vt_text}"
+        firewall_label = "Windows Firewall" if current_os == "Windows" else "iptables"
+        alert_msg = f"🚨 *THREAT BLOCKED* 🚨\n*IP Address:* `{malicious_ip}`\n*Action:* Automatically added to {firewall_label} blocklist.{vt_text}"
         
         try:
             if discord_url:
@@ -219,7 +220,6 @@ def tines_webhook():
             logger.error(f"Failed to dispatch team alert: {e}")
         # ---------------------------------------
         
-        firewall_label = "Windows Firewall" if current_os == "Windows" else "iptables"
         return jsonify({"status": "success", "message": f"IP {malicious_ip} blocked via {firewall_label}"}), 200
         
     except subprocess.CalledProcessError as e:

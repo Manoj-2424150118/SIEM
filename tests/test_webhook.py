@@ -76,6 +76,31 @@ class WebhookTest(unittest.TestCase):
             self.assertIn("Invalid IP format",
                           response.json().get('error', ''))
 
+    def test_non_object_payload_rejected(self):
+        """A non-object JSON body, malformed JSON, or a non-JSON body is
+        a JSON 400, not a 500/HTML error page.
+
+        A list/string containing "ip" used to pass the `'ip' in data`
+        membership check and then crash on data['ip']; request.json
+        raised Flask's HTML 400/415 for malformed or non-JSON bodies.
+        """
+        headers = {'x-api-key': API_KEY}
+        for bad in (["ip"], "ip", 123, True):
+            response = requests.post('http://127.0.0.1:5001/webhook',
+                                     json=bad, headers=headers)
+            self.assertEqual(response.status_code, 400, repr(bad))
+            self.assertIn("Invalid payload",
+                          response.json().get('error', ''))
+        for body, content_type in (("{not json", "application/json"),
+                                   ("ip=1.1.1.1", "text/plain"),
+                                   ("", "application/json")):
+            response = requests.post(
+                'http://127.0.0.1:5001/webhook', data=body,
+                headers={**headers, 'Content-Type': content_type})
+            self.assertEqual(response.status_code, 400, repr(body))
+            self.assertIn("Invalid payload",
+                          response.json().get('error', ''))
+
     def test_missing_ip_field(self):
         """Test that missing the IP field entirely is rejected."""
         headers = {'x-api-key': API_KEY}

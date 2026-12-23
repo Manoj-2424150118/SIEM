@@ -92,9 +92,13 @@ def tines_webhook():
         logger.warning(f"Unauthorized access attempt from {request.remote_addr}")
         return jsonify({"error": "Unauthorized"}), 401
         
-    data = request.json
-    
-    if not data or 'ip' not in data:
+    # silent=True: malformed JSON or a non-JSON body must get this API's
+    # JSON 400 below, not Flask's default HTML 400/415 page. The payload
+    # must also be an object: a JSON list/string containing "ip" used to
+    # pass the membership check and then crash on data['ip'] with a 500.
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict) or 'ip' not in data:
         logger.warning("Received invalid payload")
         return jsonify({"error": "Invalid payload, 'ip' field is required"}), 400
         

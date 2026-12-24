@@ -18,7 +18,11 @@ from unittest import mock
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from incident_ledger import IncidentLedger  # noqa: E402
+from incident_ledger import (  # noqa: E402
+    IncidentLedger,
+    dedupe_window_hours,
+    ledger_from_env,
+)
 
 
 class LedgerUnitTest(unittest.TestCase):
@@ -166,6 +170,56 @@ class WebhookLedgerIntegrationTest(unittest.TestCase):
         body = ok.get_json()
         self.assertEqual(body["totals"]["blocked"], 1)
         self.assertEqual(body["incidents"][0]["ip"], "203.0.113.5")
+
+
+class EnvConfigTest(unittest.TestCase):
+    """SIEM_DEDUPE_WINDOW_HOURS / SIEM_INCIDENTS_PATH parsing.
+
+    A typo'd env value must never crash startup or silently disable
+    suppression (window <= 0 would re-block on every webhook), so
+    anything unusable falls back to the 24h default.
+    """
+
+    def _window(self, value):
+        with mock.patch.dict(os.environ):
+            if value is None:
+                os.environ.pop("SIEM_DEDUPE_WINDOW_HOURS", None)
+            else:
+                os.environ["SIEM_DEDUPE_WINDOW_HOURS"] = value
+            return dedupe_window_hours()
+
+    def test_window_defaults_to_24h_when_unset(self):
+        self.assertEqual(self._window(None), 24.0)
+
+    def test_window_accepts_positive_values(self):
+        self.assertEqual(self._window("6"), 6.0)
+        self.assertEqual(self._window("0.5"), 0.5)
+
+    def test_window_falls_back_on_unusable_values(self):
+        for bad in ("", "abc", "24h", "0", "-3"):
+            with self.subTest(value=bad):
+                self.assertEqual(self._window(bad), 24.0)
+
+    def test_ledger_path_honours_env_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "custom" / "incidents.jsonl"
+            with mock.patch.dict(
+                os.environ, {"SIEM_INCIDENTS_PATH": str(path)}
+            ):
+                ledger = ledger_from_env()
+            ledger.record("203.0.113.9", "blocked")
+            self.assertTrue(path.exists())
+            self.assertEqual(ledger.recent()[0]["ip"], "203.0.113.9")
+
+    def test_ledger_path_defaults_next_to_module(self):
+        with mock.patch.dict(os.environ):
+            os.environ.pop("SIEM_INCIDENTS_PATH", None)
+            ledger = ledger_from_env()
+        self.assertEqual(ledger._path.name, "incidents.jsonl")
+        self.assertEqual(
+            ledger._path.parent.name,
+            Path(__file__).resolve().parent.parent.name,
+        )
 
 
 if __name__ == "__main__":
